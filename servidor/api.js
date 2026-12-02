@@ -101,9 +101,10 @@ function montarApi(app, modelo){
     });
 
     app.delete("/api/usuario/:email", requiereSesion, async function(req, res){
-        let email = req.params.email;
-        let resultado = await modelo.eliminarUsuario(req.usuarioActual, email);
-        if (resultado.error || req.usuarioActual.email !== email){
+        let resultado = await modelo.eliminarUsuario(req.usuarioActual, req.params.email);
+        // Se compara con el email ya normalizado: borrarse escribiendo el propio
+        // email con otras mayúsculas también cierra la sesión.
+        if (resultado.error || req.usuarioActual.email !== resultado.email){
             return enviar(res, resultado);
         }
         req.session.destroy(function(){

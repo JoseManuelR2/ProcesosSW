@@ -3,7 +3,8 @@
 const mongoose = require("mongoose");
 
 const usuarioSchema = new mongoose.Schema({
-    email:              { type: String, required: true, unique: true, index: true },
+    // Mismo criterio que la capa lógica: el email se guarda y se busca en minúsculas.
+    email:              { type: String, required: true, unique: true, index: true, lowercase: true, trim: true },
     password:           { type: String, default: null },
     rol:                { type: String, default: "usuario" },
     estado:             { type: String, default: "pendiente" },

@@ -25,6 +25,15 @@ const FALLOS_NECESARIOS = 5;
 const MINUTOS_BLOQUEO = 15;
 const INTERVALO_MAXIMO_MS = MINUTOS_BLOQUEO * 60 * 1000;
 
+// Un email identifica la misma cuenta sin importar las mayúsculas ni los espacios
+// de alrededor ("  Ana@Gmail.com " es "ana@gmail.com"). Se normaliza siempre en la
+// capa lógica, antes de consultar la CAD, para que no haya cuentas duplicadas ni se
+// pueda esquivar el bloqueo por intentos fallidos cambiando las mayúsculas.
+// Lo que no es texto se devuelve tal cual y lo rechaza la validación de cada caso.
+function normalizarEmail(email){
+    return typeof email === "string" ? email.trim().toLowerCase() : email;
+}
+
 // Hash de una contraseña aleatoria: se compara cuando el usuario no existe para
 // que el tiempo de respuesta no revele si la cuenta existe.
 let hashFicticioPromesa = null;
@@ -108,6 +117,7 @@ function Modelo(cad, log, correo){
     // Datos vigentes de un usuario para revalidar una sesión: null si la cuenta
     // ya no existe, está eliminada o no está confirmada.
     this.usuarioVigente = async function(email){
+        email = normalizarEmail(email);
         let usuario = await this.cad.obtenerUsuario(email);
         if (!usuario || usuario.estado !== ESTADO_CONFIRMADO){
             return null;
@@ -119,6 +129,7 @@ function Modelo(cad, log, correo){
     // Respuesta neutra: si el email ya tiene cuenta confirmada no se revela y no se
     // envía correo. Una cuenta pendiente se reemplaza (así se recupera un enlace caducado).
     this.registrarUsuario = async function(email, password){
+        email = normalizarEmail(email);
         if (!email || !password){
             return { error: "El email y la contraseña son obligatorios", codigo: 400 };
         }
@@ -169,6 +180,7 @@ function Modelo(cad, log, correo){
 
     // Crea el administrador inicial si no existe (semilla desde variables de entorno).
     this.crearAdmin = async function(email, password){
+        email = normalizarEmail(email);
         if (!email || !password){
             return { error: "Faltan ADMIN_EMAIL o ADMIN_PASSWORD", codigo: 400 };
         }
@@ -212,6 +224,7 @@ function Modelo(cad, log, correo){
 
     // Inicio de sesión local (email + contraseña) con bloqueo por intentos fallidos.
     this.autenticar = async function(email, password){
+        email = normalizarEmail(email);
         let usuario = await this.cad.obtenerUsuario(email);
         let existe = !!usuario && usuario.estado !== ESTADO_ELIMINADO && !!usuario.password;
         let fallos = existe ? (usuario.fallos || []) : [];
@@ -247,6 +260,7 @@ function Modelo(cad, log, correo){
     // Inicio de sesión con un proveedor OAuth (Google). El email del proveedor ya está verificado, así que
     // la cuenta queda confirmada. Una cuenta eliminada se reactiva al entrar de nuevo.
     this.iniciarConOAuth = async function(email, proveedor){
+        email = normalizarEmail(email);
         if (!email || !RE_EMAIL.test(email)){
             return { error: "El proveedor no ha devuelto un email válido", codigo: 400 };
         }
@@ -313,7 +327,7 @@ function Modelo(cad, log, correo){
             await this.log.registrar("acceso_denegado", { operacion: "usuarioActivo" });
             return { error: "Se requiere rol de administrador", codigo: 403 };
         }
-        let usuario = await this.cad.obtenerUsuario(email);
+        let usuario = await this.cad.obtenerUsuario(normalizarEmail(email));
         return { activo: !!usuario && usuario.estado === ESTADO_CONFIRMADO };
     };
 
@@ -322,8 +336,9 @@ function Modelo(cad, log, correo){
         if (!solicitante){
             return { error: "Se requiere iniciar sesión", codigo: 401 };
         }
+        email = normalizarEmail(email);
         let esAdmin = solicitante.rol === ROL_ADMIN;
-        let esUnoMismo = solicitante.email === email;
+        let esUnoMismo = normalizarEmail(solicitante.email) === email;
         if (!esAdmin && !esUnoMismo){
             await this.log.registrar("acceso_denegado", { operacion: "eliminarUsuario", email: email });
             return { error: "Solo puedes eliminar tu propia cuenta", codigo: 403 };
@@ -341,6 +356,7 @@ function Modelo(cad, log, correo){
 module.exports = {
     Modelo,
     evaluarBloqueo,
+    normalizarEmail,
     ROL_USUARIO,
     ROL_ADMIN,
     ESTADO_PENDIENTE,

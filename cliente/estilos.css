@@ -1107,6 +1107,28 @@ label {
 
 .palette-tip { margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--border); color: var(--muted-2); font-size: .73rem; line-height: 1.5; }
 
+.move-shortcuts { margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--border); }
+.move-shortcuts-title { display: block; margin-bottom: 8px; color: var(--muted-2); font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.move-shortcuts-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.move-quick {
+    display: grid;
+    place-items: center;
+    min-height: 38px;
+    padding: 0;
+    border: 1px solid rgba(37, 99, 235, .28);
+    border-radius: 9px;
+    background: rgba(37, 99, 235, .08);
+    color: var(--cyan);
+    font-size: 1.15rem;
+    font-weight: 800;
+    line-height: 1;
+    cursor: pointer;
+    transition: background .16s ease, border-color .16s ease, transform .16s ease;
+}
+.move-quick:hover { background: rgba(37, 99, 235, .16); border-color: rgba(37, 99, 235, .5); transform: translateY(-1px); }
+.move-quick:active { transform: translateY(0); }
+.move-quick:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
 .workspace {
     min-height: 290px;
     padding: 14px;
@@ -1228,6 +1250,7 @@ label {
 .timer-pill.timer-urgent { animation: pulse .8s ease-in-out infinite; border-color: rgba(251, 113, 133, .45); background: rgba(251, 113, 133, .14); color: #fecdd3; }
 
 .preview-panel { margin-top: 16px; }
+.preview-panel:empty { display: none; margin-top: 0; }
 
 .preview-caption {
     display: flex;

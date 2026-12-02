@@ -14,6 +14,7 @@ const BLOQUES = [
 ];
 
 const DIRECCIONES = Object.keys(L.DIRECCIONES);
+const FLECHAS_MOV = { up: "↑", down: "↓", left: "←", right: "→" };
 const RAIZ = "raiz";
 const MS_PASO_ANIMACION = 350;
 
@@ -108,6 +109,10 @@ JuegoWeb.prototype.registrarEventos = function(){
         })
         .on("click", ".block-palette", function(){
             self.workspace.children.push(self.crearBloque($(this).data("tipo")));
+            self.renderWorkspace();
+        })
+        .on("click", ".move-quick", function(){
+            self.workspace.children.push(self.crearBloque("mv", $(this).data("dir")));
             self.renderWorkspace();
         })
         .on("click", ".block-not", function(e){
@@ -318,6 +323,10 @@ JuegoWeb.prototype.abrirEditor = function(partida){
         paleta += '<div class="block-palette" draggable="true" data-tipo="' + b.tipo + '" style="background:' + b.color + ';" title="' + escapar(b.etiqueta) + '">' +
             iconoSVG(b.icono || "grid") + '<span>' + escapar(b.etiqueta) + '</span></div>';
     });
+    let atajos = "";
+    DIRECCIONES.forEach(function(d){
+        atajos += '<button type="button" class="move-quick" data-dir="' + d + '" title="Add move ' + d + '" aria-label="Add move ' + d + '">' + FLECHAS_MOV[d] + '</button>';
+    });
 
     let html = '<div class="game-editor">' +
         '<div class="game-topbar">' +
@@ -337,7 +346,10 @@ JuegoWeb.prototype.abrirEditor = function(partida){
         '<section class="panel">' +
         '<div class="panel-head"><h2>Blocks</h2><span class="chip" id="contadorBloques">0 / ' + L.LIMITES.bloques + '</span></div>' +
         '<div id="paleta" class="palette">' + paleta + '</div>' +
-        '' +
+        '<div class="move-shortcuts">' +
+        '<span class="move-shortcuts-title">Quick moves</span>' +
+        '<div class="move-shortcuts-grid">' + atajos + '</div>' +
+        '</div>' +
         '</section>' +
 
         '<section class="panel">' +
@@ -351,13 +363,13 @@ JuegoWeb.prototype.abrirEditor = function(partida){
         '</div>' +
         '<p id="estadoPrograma" class="status-note" role="status"></p>' +
         '<div id="timerDisplay" class="timer-pill" style="display:none;"></div>' +
-        '<div id="previewLaberinto" class="preview-panel"></div>' +
         '</section>' +
 
         '<section class="panel maze-panel">' +
         '<div class="panel-head"><h2>Maze</h2><span class="chip">' + iconoSVG("flag") + ' Exit</span></div>' +
         '<div class="maze-wrap">' + this.renderizarLaberinto(nivel, { inicios: [indice] }) + '</div>' +
         leyendaTablero() +
+        '<div id="previewLaberinto" class="preview-panel"></div>' +
         '</section></div></div>';
 
     $("#contenido").html(html);
@@ -375,9 +387,9 @@ JuegoWeb.prototype.actualizarEstadoEditor = function(){
     $("#btnEnviar").prop("disabled", p.estado !== "programando");
 };
 
-JuegoWeb.prototype.crearBloque = function(tipo){
+JuegoWeb.prototype.crearBloque = function(tipo, dir){
     let pal = buscarPaleta(tipo);
-    let blk = { id: "b" + (++this.contadorBloques), tipo: tipo, param: pal.param, children: [] };
+    let blk = { id: "b" + (++this.contadorBloques), tipo: tipo, param: dir || pal.param, children: [] };
     // Las condiciones llevan una dirección aparte para mirar la casilla vecina.
     if (tipo === "while" || tipo === "if" || tipo === "ifelse"){ blk.dir = "right"; }
     if (pal.conElse){ blk.elseChildren = []; }

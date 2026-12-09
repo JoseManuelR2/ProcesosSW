@@ -631,12 +631,14 @@ JuegoWeb.prototype.mostrarTemporizador = function(segundos){
 
 JuegoWeb.prototype.recibirPartida = function(partida){
     if (!this.usuario){ return; }
+    // Comparar antes de sobrescribir: el editor puede estar en otra partida.
+    let editandoMisma = this.vista === "editor" && !!this.partidaActual && this.partidaActual.id === partida.id;
     this.partidaActual = partida;
     if (partida.estado === "terminada" && partida.resultado){
         return this.mostrarResultado(partida.resultado);
     }
     if (partida.estado === "programando" || partida.estado === "esperando"){
-        if (this.vista === "editor" && this.partidaActual.id === partida.id){
+        if (editandoMisma){
             this.actualizarEstadoEditor();
         } else {
             this.abrirEditor(partida);

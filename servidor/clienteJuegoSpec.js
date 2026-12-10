@@ -128,3 +128,55 @@ describe("JuegoWeb.recibirPartida (editor y partida recibida)", function(){
         expect(juego.actualizarEstadoEditor).not.toHaveBeenCalled();
     });
 });
+
+describe("JuegoWeb (vista previa del programa)", function(){
+    let JuegoWeb;
+    let juego;
+    let vistaPrevia;
+
+    beforeAll(function(){
+        const ruta = path.join(__dirname, "..", "cliente", "juego.js");
+        const contexto = vm.createContext({
+            window: {},
+            clearInterval: function(id){ contexto.limpiados.push(id); },
+            $: function(){
+                return {
+                    empty: function(){ vistaPrevia.vaciada++; return this; },
+                    html: function(){ return this; },
+                    attr: function(){ return this; },
+                    text: function(){ return this; },
+                    removeClass: function(){ return this; }
+                };
+            }
+        });
+        contexto.limpiados = [];
+        contexto.window.Laberinto = L;
+        vm.runInContext(fs.readFileSync(ruta, "utf8"), contexto, { filename: ruta });
+        JuegoWeb = vm.runInContext("JuegoWeb", contexto);
+        JuegoWeb.contexto = contexto;
+    });
+
+    beforeEach(function(){
+        vistaPrevia = { vaciada: 0 };
+        JuegoWeb.contexto.limpiados.length = 0;
+        juego = Object.create(JuegoWeb.prototype);
+        juego.workspace = { id: "raiz", tipo: "raiz", children: [] };
+        juego.renderLista = function(){ return ""; };
+        juego.actualizarContadores = function(){};
+    });
+
+    it("cambiar el programa vacía la vista previa y detiene la animación en curso", function(){
+        juego.animacion = 77;
+        juego.renderWorkspace();
+        expect(vistaPrevia.vaciada).toBe(1);
+        expect(juego.animacion).toBeNull();
+        expect(JuegoWeb.contexto.limpiados).toEqual([77]);
+    });
+
+    it("invalidarVistaPrevia vacía la vista y no detiene nada si no hay animación", function(){
+        juego.animacion = null;
+        juego.invalidarVistaPrevia();
+        expect(vistaPrevia.vaciada).toBe(1);
+        expect(JuegoWeb.contexto.limpiados).toEqual([]);
+    });
+});

@@ -23,4 +23,4 @@ Para distinguirlas, `eliminarUsuario` guarda `eliminadoPor` (`usuario` o
 administrador» y el registro devuelve la misma respuesta neutra que una cuenta ya
 existente.
 
-Estado: aceptada en la issue #33; pendiente de implementar.
+Estado: aceptada en la issue #33; implementada en el PR #40 (`fix/cuenta-eliminada-admin`).

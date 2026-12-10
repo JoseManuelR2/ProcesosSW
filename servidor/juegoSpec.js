@@ -194,6 +194,20 @@ describe("Maze Duel (capa lógica de partidas)", function(){
         expect(gestor.obtener(reciente.id)).not.toBeNull();
     });
 
+    it("limpiar borra partidas en programando sin temporizador aunque tengan rival", function(){
+        let colgada = gestor.crear(ANA, OPCIONES);
+        colgada.agregarBot();
+        let activa = gestor.crear(LUIS, OPCIONES);
+        activa.agregarJugador(ANA);
+        activa.arrancarTemporizador(60, function(){}, function(){});
+        colgada.creada = Date.now() - 11 * 60 * 1000;
+        activa.creada = colgada.creada;
+        expect(gestor.limpiar(Date.now())).toBe(1);
+        expect(gestor.obtener(colgada.id)).toBeNull();
+        expect(gestor.obtener(activa.id)).not.toBeNull();
+        activa.pararTemporizador();
+    });
+
     it("los identificadores de partida no son secuenciales", function(){
         let a = gestor.crear(ANA, OPCIONES);
         let b = gestor.crear(LUIS, OPCIONES);

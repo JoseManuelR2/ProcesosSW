@@ -9,9 +9,11 @@ const ROL_USUARIO = "usuario";
 const ROL_ADMIN = "administrador";
 const ESTADO_PENDIENTE = "pendiente";
 const ESTADO_CONFIRMADO = "confirmado";
-// Borrado lógico: la cuenta se conserva para que no pueda volver a entrar
-// (ni por contraseña ni con Google).
+// Borrado lógico: la cuenta se conserva y no puede entrar con contraseña. Si la
+// eliminó su titular, puede reactivarse al registrarse o entrar con Google; si la
+// eliminó el administrador, no (D-0005).
 const ESTADO_ELIMINADO = "eliminado";
+const ELIMINADO_POR_ADMIN = "administrador";
 const ORIGEN_LOCAL = "local";
 const HORAS_CADUCIDAD_CONFIRMACION = 24;
 const EXPIRA_CONFIRMACION_MS = HORAS_CADUCIDAD_CONFIRMACION * 60 * 60 * 1000;
@@ -145,6 +147,10 @@ function Modelo(cad, log, correo){
             return { email: email, estado: ESTADO_PENDIENTE };
         }
         if (existente && existente.estado === ESTADO_ELIMINADO){
+            if (existente.eliminadoPor === ELIMINADO_POR_ADMIN){
+                await this.log.registrar("registro_bloqueado", { email: email });
+                return { email: email, estado: ESTADO_PENDIENTE };
+            }
             await this.cad.eliminarUsuario(email);
             existente = null;
         }
@@ -258,7 +264,8 @@ function Modelo(cad, log, correo){
     };
 
     // Inicio de sesión con un proveedor OAuth (Google). El email del proveedor ya está verificado, así que
-    // la cuenta queda confirmada. Una cuenta eliminada se reactiva al entrar de nuevo.
+    // la cuenta queda confirmada. Una cuenta eliminada por su titular se reactiva al entrar de nuevo;
+    // una eliminada por el administrador no (D-0005).
     this.iniciarConOAuth = async function(email, proveedor){
         email = normalizarEmail(email);
         if (!email || !RE_EMAIL.test(email)){
@@ -266,14 +273,19 @@ function Modelo(cad, log, correo){
         }
         let usuario = await this.cad.obtenerUsuario(email);
         if (usuario && usuario.estado === ESTADO_ELIMINADO){
-            // Reactivar la cuenta eliminada al entrar con OAuth.
+            if (usuario.eliminadoPor === ELIMINADO_POR_ADMIN){
+                await this.log.registrar("acceso_bloqueado", { email: email, origen: proveedor });
+                return { error: "Esta cuenta ha sido eliminada por el administrador", codigo: 403 };
+            }
+            // Reactivar la cuenta eliminada por su titular al entrar con OAuth.
             await this.cad.actualizarUsuario(email, {
                 estado: ESTADO_CONFIRMADO,
                 origen: proveedor,
                 password: null,
                 fallos: [],
                 tokenConfirmacion: null,
-                expiraConfirmacion: null
+                expiraConfirmacion: null,
+                eliminadoPor: null
             });
             usuario = await this.cad.obtenerUsuario(email);
             await this.log.registrar("reactivacion", { email: email, origen: proveedor });
@@ -347,7 +359,8 @@ function Modelo(cad, log, correo){
         if (!usuario || usuario.estado === ESTADO_ELIMINADO){
             return { error: "No existe ninguna cuenta con ese email", codigo: 404 };
         }
-        await this.cad.actualizarUsuario(email, { estado: ESTADO_ELIMINADO, password: null, fallos: [], tokenConfirmacion: null, expiraConfirmacion: null });
+        let eliminadoPor = esAdmin && !esUnoMismo ? ELIMINADO_POR_ADMIN : ROL_USUARIO;
+        await this.cad.actualizarUsuario(email, { estado: ESTADO_ELIMINADO, eliminadoPor: eliminadoPor, password: null, fallos: [], tokenConfirmacion: null, expiraConfirmacion: null });
         await this.log.registrar("eliminar_usuario", { email: email, por: solicitante.email });
         return { email: email };
     };

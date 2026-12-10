@@ -11,6 +11,7 @@ const usuarioSchema = new mongoose.Schema({
     origen:             { type: String, default: "local" },
     tokenConfirmacion:  { type: String, default: null, index: true, sparse: true },
     expiraConfirmacion: { type: Number, default: null },
+    eliminadoPor:       { type: String, default: null },
     fallos:             { type: [String], default: [] }
 }, { versionKey: false });
 

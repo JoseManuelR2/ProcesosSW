@@ -189,7 +189,7 @@ del juego y flujo del lobby). El CI ejecuta las dos suites (`npm test` y
 | GET | `/api/sesion` | — | Usuario de la sesión actual (mantener sesión al recargar). |
 | GET | `/api/usuarios` | administrador | Lista con email, rol y estado. |
 | GET | `/api/usuarioActivo/:email` | administrador | `{"activo":true|false}`. |
-| DELETE | `/api/usuario/:email` | admin o uno mismo | Elimina la cuenta (borrado lógico: no puede volver a entrar). Si es la propia, cierra la sesión. |
+| DELETE | `/api/usuario/:email` | admin o uno mismo | Elimina la cuenta (borrado lógico: no puede entrar con contraseña). Si la elimina el administrador, tampoco puede reactivarla con Google ni registrarse de nuevo. Si es la propia, cierra la sesión. |
 | POST | `/api/prueba/bloqueo` | público | Bloqueo por intentos fallidos (variante 4). |
 
 ### Variante 4: bloqueo por intentos fallidos
@@ -422,7 +422,7 @@ En local, si `SMTP_HOST` está vacío, el enlace de confirmación aparece en la 
 - Las contraseñas se almacenan con hash bcrypt (nunca en claro ni cifrado reversible).
 - Las restricciones de rol y de sesión se aplican en el servidor, no solo ocultando botones.
 - La confirmación de cuenta exige el token enviado al correo; nadie puede activar una cuenta sin acceso a su buzón.
-- Los usuarios eliminados se conservan como borrado lógico: no pueden entrar con contraseña, pero pueden re-registrarse o reactivar su cuenta entrando de nuevo con Google.
+- Los usuarios eliminados se conservan como borrado lógico: no pueden entrar con contraseña. Si se eliminaron a sí mismos, pueden re-registrarse o reactivar su cuenta entrando de nuevo con Google. Si los eliminó el administrador, ninguna de las dos cosas es posible (D-0005).
 - El servidor sirve únicamente las carpetas `cliente/` y `compartido/` (solo reglas del juego); nunca expone `servidor/` ni `.env`.
 - Cabeceras de seguridad con política de contenido (CSP) y SRI en los scripts de CDN.
 - Límite de peticiones en login, registro y eventos de juego; bloqueo de la cuenta tras 5 contraseñas incorrectas.

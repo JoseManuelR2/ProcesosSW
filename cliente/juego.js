@@ -92,7 +92,6 @@ JuegoWeb.prototype.registrarEventos = function(){
         .on("click", "#btnLimpiar", function(){
             self.workspace.children = [];
             self.renderWorkspace();
-            $("#previewLaberinto").empty();
             $("#estadoPrograma").removeClass("success").empty();
         })
         .on("click", "#btnVolverLobby", function(){ self.mostrarLobby(); self.socket.emit("solicitarLista"); })
@@ -132,10 +131,12 @@ JuegoWeb.prototype.registrarEventos = function(){
             } else {
                 blk.param = $(this).val();
             }
+            self.invalidarVistaPrevia();
         })
         .on("change", ".block-dir", function(){
             let blk = self.buscarBloque($(this).data("id"));
             if (blk){ blk.dir = $(this).val(); }
+            self.invalidarVistaPrevia();
         });
 
     // Arrastrar y soltar. Los manejadores están en document una sola vez.
@@ -396,7 +397,13 @@ JuegoWeb.prototype.crearBloque = function(tipo, dir){
     return blk;
 };
 
+JuegoWeb.prototype.invalidarVistaPrevia = function(){
+    this.detenerAnimacion();
+    $("#previewLaberinto").empty();
+};
+
 JuegoWeb.prototype.renderWorkspace = function(){
+    this.invalidarVistaPrevia();
     $("#workspace").html(this.renderLista(this.workspace.children, RAIZ, "hijos"));
     $("#workspace").attr("data-padre", RAIZ).attr("data-lista", "hijos");
     this.actualizarContadores();

@@ -138,6 +138,37 @@ describe("Inicio de sesión con Google (capa lógica)", function(){
         expect(res.email).toBe("luis@gmail.com");
         let guardado = await modelo.cad.obtenerUsuario("luis@gmail.com");
         expect(guardado.estado).toBe("confirmado");
+        expect(guardado.eliminadoPor).toBeNull();
+    });
+
+    it("una cuenta eliminada por el administrador no se reactiva con OAuth", async function(){
+        await modelo.iniciarConOAuth("luis@gmail.com", "google");
+        await modelo.eliminarUsuario({ email: "admin@test.com", rol: "administrador" }, "luis@gmail.com");
+        let res = await modelo.iniciarConOAuth("luis@gmail.com", "google");
+        expect(res.codigo).toBe(403);
+        expect(res.error).toBe("Esta cuenta ha sido eliminada por el administrador");
+        expect((await modelo.cad.obtenerUsuario("luis@gmail.com")).estado).toBe("eliminado");
+    });
+
+    it("una cuenta eliminada por el administrador no vuelve a crearse por registro", async function(){
+        await modelo.iniciarConOAuth("luis@gmail.com", "google");
+        await modelo.eliminarUsuario({ email: "admin@test.com", rol: "administrador" }, "luis@gmail.com");
+        let res = await modelo.registrarUsuario("luis@gmail.com", "contrasena1");
+        expect(res.error).toBeUndefined();
+        expect(res.estado).toBe("pendiente");
+        let guardado = await modelo.cad.obtenerUsuario("luis@gmail.com");
+        expect(guardado.estado).toBe("eliminado");
+        expect(guardado.password).toBeNull();
+    });
+
+    it("una cuenta eliminada por su titular sí puede volver a registrarse", async function(){
+        await modelo.registrarUsuario("luis@test.com", "contrasena1");
+        await modelo.eliminarUsuario({ email: "luis@test.com", rol: "usuario" }, "luis@test.com");
+        let res = await modelo.registrarUsuario("luis@test.com", "contrasena2");
+        expect(res.error).toBeUndefined();
+        let guardado = await modelo.cad.obtenerUsuario("luis@test.com");
+        expect(guardado.estado).toBe("pendiente");
+        expect(guardado.eliminadoPor).toBeUndefined();
     });
 
     it("un usuario eliminado no aparece en el listado del administrador", async function(){

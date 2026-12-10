@@ -149,6 +149,15 @@ describe("Gestión de usuarios (capa lógica)", function(){
         expect((await modelo.cad.obtenerUsuario("ana@test.com")).estado).toBe("eliminado");
     });
 
+    it("registra quién elimina la cuenta: el propio usuario o el administrador", async function(){
+        await modelo.registrarUsuario("ana@test.com", "contrasena1");
+        await modelo.eliminarUsuario({ email: "ana@test.com", rol: "usuario" }, "ana@test.com");
+        expect((await modelo.cad.obtenerUsuario("ana@test.com")).eliminadoPor).toBe("usuario");
+        await modelo.registrarUsuario("luis@test.com", "contrasena1");
+        await modelo.eliminarUsuario(ADMIN, "luis@test.com");
+        expect((await modelo.cad.obtenerUsuario("luis@test.com")).eliminadoPor).toBe("administrador");
+    });
+
     it("un usuario eliminado no puede volver a iniciar sesión (caso de error)", async function(){
         await modelo.registrarUsuario("ana@test.com", "contrasena1");
         await modelo.confirmarCuenta(await tokenDe(modelo, "ana@test.com"));

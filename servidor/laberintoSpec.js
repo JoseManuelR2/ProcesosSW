@@ -63,6 +63,26 @@ describe("Generación procedural de niveles", function(){
         });
     });
 
+    it("ningún jugador parte con ventaja: la salida está a la misma distancia de los dos inicios", function(){
+        ["pequeno", "mediano", "grande"].forEach(function(clave){
+            for (let semilla = 1; semilla <= 40; semilla++){
+                let nivel = L.generarNivel({ dificultad: clave, semilla: semilla * 97 });
+                let distancias = nivel.inicios.map(function(inicio){
+                    return L.distanciaSalida(nivel, inicio, inicio);
+                });
+                expect(Math.abs(distancias[0] - distancias[1])).toBeLessThan(2);
+            }
+        });
+    });
+
+    it("con la semilla del reporte, el camino más corto de cada jugador tiene longitud parecida", function(){
+        let nivel = L.generarNivel({ dificultad: "pequeno", semilla: 1156325329 });
+        let distancias = nivel.inicios.map(function(inicio){
+            return L.programaBot(nivel, inicio).length;
+        });
+        expect(Math.abs(distancias[0] - distancias[1])).toBeLessThan(2);
+    });
+
     it("el mapa incluye hielo, trampas, flechas y teletransportes", function(){
         let encontradas = { H: 0, T: 0, P: 0, "^": 0, v: 0, "<": 0, ">": 0 };
         for (let semilla = 1; semilla <= 8; semilla++){

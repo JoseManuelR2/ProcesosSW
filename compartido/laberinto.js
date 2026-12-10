@@ -483,6 +483,14 @@
         });
     }
 
+    // Las trampas y flechas se colocan después de la salida: se vuelve a comprobar que
+    // ningún jugador (ni el bot, que siempre toma la ruta más corta) parte con ventaja.
+    function equilibrado(nivel){
+        let a = distanciaSalida(nivel, nivel.inicios[0], nivel.inicios[0]);
+        let b = distanciaSalida(nivel, nivel.inicios[1], nivel.inicios[1]);
+        return Math.abs(a - b) <= 1;
+    }
+
     function mapaEnTexto(nivel){
         return nivel.mapa.map(function(fila){
             return Array.isArray(fila) ? fila.join("") : fila;
@@ -575,6 +583,7 @@
         for (let r = 1; r < filas - 1; r++){
             for (let c = 1; c < columnas - 1; c++){
                 if (mapa[r][c] !== "0" || minimo > d0[r][c] || minimo > d1[r][c]){ continue; }
+                if (Math.abs(d0[r][c] - d1[r][c]) > 1){ continue; }
                 if (parejaIgual([r, c], inicios[0]) || parejaIgual([r, c], inicios[1])){ continue; }
                 candidatas.push([r, c]);
             }
@@ -596,7 +605,7 @@
         };
         if (!sinEspeciales){
             colocarEspeciales(nivel, dificultad, rnd);
-            if (!solucionable(nivel)){ return null; }
+            if (!solucionable(nivel) || !equilibrado(nivel)){ return null; }
         }
 
         nivel.mapa = mapaEnTexto(nivel);

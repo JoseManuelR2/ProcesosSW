@@ -88,6 +88,17 @@ describe("Confirmación de cuenta por correo (capa lógica)", function(){
         expect(res.codigo).toBe(503);
         expect(await modelo.cad.obtenerUsuario("ana@test.com")).toBeNull();
     });
+
+    it("un fallo de envío deja el motivo del proveedor en el log del servidor", async function(){
+        let entradas = [];
+        modelo = new Modelo(new CadMemoria(), { registrar: async function(evento, datos){ entradas.push({ evento: evento, datos: datos }); } }, null);
+        modelo.correo = { enviarConfirmacion: async function(){ throw new Error("550 Recipient address rejected"); } };
+        await modelo.registrarUsuario("ana@test.com", "contrasena1");
+        let fallo = entradas.find(function(e){ return e.evento === "correo_fallido"; });
+        expect(fallo).toBeDefined();
+        expect(fallo.datos.email).toBe("ana@test.com");
+        expect(fallo.datos.error).toBe("550 Recipient address rejected");
+    });
 });
 
 describe("Inicio de sesión con Google (capa lógica)", function(){

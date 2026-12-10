@@ -35,6 +35,7 @@ agentes.
 * [0002 · CAD en memoria o Mongo](decisions/0002-cad-memory-vs-mongo.md)
 * [0003 · WebSockets para el juego](decisions/0003-websockets-for-game.md)
 * [0004 · Núcleo del juego compartido](decisions/0004-shared-game-core.md)
+* [0005 · Cuenta eliminada por el administrador](decisions/0005-eliminacion-por-administrador.md)
 
 ## Playbooks
 

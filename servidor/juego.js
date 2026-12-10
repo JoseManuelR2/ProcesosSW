@@ -7,6 +7,7 @@ const L = require("../compartido/laberinto.js");
 const EMAIL_BOT = "bot@maze.local";
 const MINUTOS_TERMINADA = 5;
 const MINUTOS_ESPERANDO = 10;
+const MINUTOS_PROGRAMANDO_SIN_TEMPORIZADOR = 10;
 
 function Partida(id, creador, nivel){
     this.id = id;
@@ -221,7 +222,8 @@ GestorPartidas.prototype.cancelar = function(id){
     return { ok: true };
 };
 
-// Borra partidas terminadas hace tiempo y partidas sin rival abandonadas.
+// Borra partidas terminadas hace tiempo, partidas sin rival abandonadas y partidas
+// en programando que nunca arrancaron su temporizador.
 GestorPartidas.prototype.limpiar = function(ahora){
     let self = this;
     let borradas = 0;
@@ -229,7 +231,8 @@ GestorPartidas.prototype.limpiar = function(ahora){
         let p = self.partidas[id];
         let terminada = p.estado === "terminada" && ahora - p.finalizada > MINUTOS_TERMINADA * 60000;
         let abandonada = p.estado === "esperando" && ahora - p.creada > MINUTOS_ESPERANDO * 60000;
-        if (terminada || abandonada){
+        let colgada = p.estado === "programando" && !p.timer && ahora - p.creada > MINUTOS_PROGRAMANDO_SIN_TEMPORIZADOR * 60000;
+        if (terminada || abandonada || colgada){
             self.cancelar(id);
             borradas++;
         }

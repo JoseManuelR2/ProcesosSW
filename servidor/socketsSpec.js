@@ -228,6 +228,19 @@ describe("Maze Duel por sockets (integración)", function(){
             expect(r.ganador).toBe(ANA);
             expect(r.comandos[LUIS]).toBe(0);
         });
+
+        it("dos jugadores que se unen y nadie programa: la partida termina al acabar el tiempo", async function(){
+            let ana = await socketDe(ANA);
+            let luis = await socketDe(LUIS);
+            ana.emit("crearPartida", { dificultad: "pequeno", semilla: 2024 });
+            let creada = await esperar(ana, "partidaCreada");
+            let inicio = esperar(ana, "timerInicio");
+            luis.emit("unirsePartida", { id: creada.id });
+            expect((await inicio).segundos).toBe(1);
+            let r = await esperar(ana, "resultado");
+            expect(r.comandos[ANA]).toBe(0);
+            expect(r.comandos[LUIS]).toBe(0);
+        });
     });
 
     describe("bot y administración", function(){
@@ -243,6 +256,17 @@ describe("Maze Duel por sockets (integración)", function(){
             let p = await esperar(ana, "partidaActualizada", function(x){ return x.jugadores.length === 2; });
             expect(p.jugadores[1]).toBe("bot@maze.local");
             expect(p.estado).toBe("programando");
+        });
+
+        it("si entra el bot y nadie programa, la partida termina al acabar el tiempo", async function(){
+            await arrancar({ esperaBotMs: 100, segundosTemporizador: 1 });
+            await crearUsuario(cad, ANA);
+            let ana = await socketDe(ANA);
+            ana.emit("crearPartida", { dificultad: "pequeno", semilla: 4040 });
+            await esperar(ana, "partidaActualizada", function(x){ return x.jugadores.length === 2; });
+            let r = await esperar(ana, "resultado");
+            expect(r.jugadores[1]).toBe("bot@maze.local");
+            expect(r.comandos[ANA]).toBe(0);
         });
 
         it("solo el administrador puede cancelar partidas", async function(){

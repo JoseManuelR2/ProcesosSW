@@ -64,6 +64,7 @@ function montarSockets(io, opciones){
             if (gestor.obtener(partida.id) === partida && partida.estado === "esperando"){
                 partida.agregarBot();
                 io.to(partida.id).emit("partidaActualizada", partida.resumen());
+                iniciarFase(partida);
                 emitirLista();
             }
         }, esperaBotMs);
@@ -75,6 +76,21 @@ function montarSockets(io, opciones){
         if (resultado.error){ return; }
         io.to(partida.id).emit("resultado", resultado);
         emitirLista();
+    }
+
+    // Toda partida en programando tiene límite de tiempo, con independencia de quién programe.
+    function iniciarFase(partida){
+        let arrancado = partida.arrancarTemporizador(
+            segundosTemporizador,
+            function(segundos){ io.to(partida.id).emit("timerTick", { segundos: segundos }); },
+            function(){
+                partida.cerrarProgramasPendientes();
+                finalizar(partida);
+            }
+        );
+        if (arrancado){
+            io.to(partida.id).emit("timerInicio", { segundos: segundosTemporizador });
+        }
     }
 
     io.on("connection", function(socket){
@@ -121,6 +137,7 @@ function montarSockets(io, opciones){
             }
             clearTimeout(partida.temporizadorBot);
             io.to(partida.id).emit("partidaActualizada", partida.resumen());
+            iniciarFase(partida);
             emitirLista();
         });
 
@@ -138,18 +155,7 @@ function montarSockets(io, opciones){
             if (partida.ambosProgramados()){
                 return finalizar(partida);
             }
-            // El temporizador lo gestiona el servidor y solo arranca una vez.
-            let arrancado = partida.arrancarTemporizador(
-                segundosTemporizador,
-                function(segundos){ io.to(partida.id).emit("timerTick", { segundos: segundos }); },
-                function(){
-                    partida.cerrarProgramasPendientes();
-                    finalizar(partida);
-                }
-            );
-            if (arrancado){
-                io.to(partida.id).emit("timerInicio", { segundos: segundosTemporizador });
-            }
+            iniciarFase(partida);
         });
 
         accion(socket, "cancelarPartida", 30, MINUTO, async function(usuario, datos){
